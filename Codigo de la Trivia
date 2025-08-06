@@ -1,0 +1,258 @@
+import tkinter as tk
+from tkinter import messagebox
+from PIL import Image, ImageTk
+
+# --- Estructura del programa y datos ---
+
+# Datos de usuario (almacenado en memoria)
+USUARIOS = {
+    "admin": "13456",
+    "usuario": "468432"
+}
+
+# Preguntas de la trivia (mínimo 10 preguntas)
+PREGUNTAS = [
+    {
+        "pregunta": "¿Cuál es el planeta más grande del sistema solar?",
+        "opciones": ["Marte", "Júpiter", "Saturno", "Tierra"],
+        "respuesta_correcta": "Júpiter"
+    },
+    {
+        "pregunta": "¿Qué elemento químico tiene el símbolo 'O'?",
+        "opciones": ["Oro", "Oxígeno", "Osmio", "Plata"],
+        "respuesta_correcta": "Oxígeno"
+    },
+    {
+        "pregunta": "¿Quién escribió 'Cien años de soledad'?",
+        "opciones": ["Julio Cortázar", "Pablo Neruda", "Gabriel García Márquez", "Mario Vargas Llosa"],
+        "respuesta_correcta": "Gabriel García Márquez"
+    },
+    {
+        "pregunta": "¿Cuál es la capital de Japón?",
+        "opciones": ["Seúl", "Pekín", "Tokio", "Bangkok"],
+        "respuesta_correcta": "Tokio"
+    },
+    {
+        "pregunta": "¿En qué año llegó el hombre a la luna?",
+        "opciones": ["1969", "1971", "1965", "1980"],
+        "respuesta_correcta": "1969"
+    },
+    {
+        "pregunta": "¿Qué animal es el mamífero más grande del mundo?",
+        "opciones": ["Elefante", "Ballena azul", "Jirafa", "Rinoceronte"],
+        "respuesta_correcta": "Ballena azul"
+    },
+    {
+        "pregunta": "¿Cuál es el río más largo del mundo?",
+        "opciones": ["Nilo", "Misisipi", "Amazonas", "Yangtsé"],
+        "respuesta_correcta": "Amazonas"
+    },
+    {
+        "pregunta": "¿Qué país tiene la forma de una bota?",
+        "opciones": ["España", "Grecia", "Francia", "Italia"],
+        "respuesta_correcta": "Italia"
+    },
+    {
+        "pregunta": "¿Cuántos lados tiene un hexágono?",
+        "opciones": ["5", "6", "7", "8"],
+        "respuesta_correcta": "6"
+    },
+    {
+        "pregunta": "¿Qué color se obtiene al mezclar azul y amarillo?",
+        "opciones": ["Rojo", "Naranja", "Verde", "Marrón"],
+        "respuesta_correcta": "Verde"
+    }
+]
+
+# Variables globales para el estado del juego
+puntuacion = 0
+pregunta_actual_index = 0
+ventana_principal = None
+
+def cargar_imagen(path, ancho, alto):
+    """Carga y redimensiona una imagen para Tkinter."""
+    try:
+        imagen = Image.open(path)
+        imagen = imagen.resize((ancho, alto), Image.Resampling.LANCZOS)
+        return ImageTk.PhotoImage(imagen)
+    except FileNotFoundError:
+        messagebox.showerror("Error", f"No se encontró la imagen: {path}")
+        return None
+
+# --- Funciones de la Interfaz Gráfica (Tkinter) ---
+
+def login_usuario():
+    """Valida el inicio de sesión del usuario."""
+    global nombre_usuario
+    nombre_usuario = entrada_usuario.get()
+    contraseña = entrada_contraseña.get()
+
+    if nombre_usuario in USUARIOS and USUARIOS[nombre_usuario] == contraseña:
+        messagebox.showinfo("Éxito", "¡Inicio de sesión exitoso!")
+        mostrar_bienvenida()
+    else:
+        messagebox.showerror("Error", "Usuario o contraseña incorrectos")
+
+def mostrar_bienvenida():
+    """Muestra la pantalla de bienvenida y el menú."""
+    ventana_login.destroy()
+
+    global ventana_principal
+    ventana_principal = tk.Toplevel(root)
+    ventana_principal.title("Trivia Interactiva - Menú Principal")
+    ventana_principal.geometry("600x450")
+    ventana_principal.configure(bg="#F0F8FF")
+
+    # Imagen de bienvenida (Asegúrate de tener una imagen llamada 'trivia_img.png' o similar)
+    # 
+    
+    label_bienvenida = tk.Label(ventana_principal, text=f"¡Hola, {nombre_usuario}!\nBienvenido a la Trivia del Conocimiento",
+                                font=("Helvetica", 24, "bold"), bg="#F0F8FF", fg="#00008B")
+    label_bienvenida.pack(pady=20)
+    
+    frame_botones = tk.Frame(ventana_principal, bg="#F0F8FF")
+    frame_botones.pack(pady=20)
+
+    btn_iniciar = tk.Button(frame_botones, text="🎮 Iniciar Juego", command=iniciar_juego,
+                            font=("Arial", 16), bg="#32CD32", fg="white", padx=10, pady=5)
+    btn_iniciar.pack(side=tk.LEFT, padx=10)
+
+    btn_instrucciones = tk.Button(frame_botones, text="📜 Instrucciones", command=mostrar_instrucciones,
+                                  font=("Arial", 16), bg="#FFD700", fg="#333", padx=10, pady=5)
+    btn_instrucciones.pack(side=tk.LEFT, padx=10)
+    
+    btn_creditos = tk.Button(frame_botones, text="👨‍💻 Créditos", command=mostrar_creditos,
+                             font=("Arial", 16), bg="#FF6347", fg="white", padx=10, pady=5)
+    btn_creditos.pack(side=tk.LEFT, padx=10)
+    
+    btn_salir = tk.Button(ventana_principal, text="🚪 Salir", command=root.destroy,
+                          font=("Arial", 16), bg="#DC143C", fg="white", padx=10, pady=5)
+    btn_salir.pack(pady=20)
+
+def iniciar_juego():
+    """Inicia la ronda de preguntas de la trivia."""
+    global puntuacion, pregunta_actual_index
+    puntuacion = 0
+    pregunta_actual_index = 0
+    ventana_principal.destroy()
+    mostrar_pregunta()
+
+def mostrar_pregunta():
+    """Muestra la ventana con la pregunta actual y sus opciones."""
+    if pregunta_actual_index < len(PREGUNTAS):
+        pregunta_info = PREGUNTAS[pregunta_actual_index]
+        
+        ventana_pregunta = tk.Toplevel(root)
+        ventana_pregunta.title(f"Pregunta {pregunta_actual_index + 1}")
+        ventana_pregunta.geometry("600x400")
+        ventana_pregunta.configure(bg="#E6E6FA")
+
+        label_pregunta = tk.Label(ventana_pregunta, text=pregunta_info["pregunta"],
+                                  font=("Arial", 18, "bold"), bg="#E6E6FA", wraplength=500, justify="center")
+        label_pregunta.pack(pady=20)
+        
+        frame_opciones = tk.Frame(ventana_pregunta, bg="#E6E6FA")
+        frame_opciones.pack(pady=10)
+
+        for opcion in pregunta_info["opciones"]:
+            btn_opcion = tk.Button(frame_opciones, text=opcion,
+                                   command=lambda o=opcion: verificar_respuesta(o, ventana_pregunta),
+                                   font=("Arial", 14), bg="#ADD8E6", fg="#333", width=40, pady=10)
+            btn_opcion.pack(pady=5)
+    else:
+        mostrar_resultados()
+
+def verificar_respuesta(opcion_seleccionada, ventana_pregunta):
+    """Verifica si la respuesta es correcta y actualiza la puntuación."""
+    global puntuacion, pregunta_actual_index
+    pregunta_info = PREGUNTAS[pregunta_actual_index]
+
+    if opcion_seleccionada == pregunta_info["respuesta_correcta"]:
+        puntuacion += 1
+        messagebox.showinfo("¡Correcto!", "¡Respuesta acertada!")
+    else:
+        messagebox.showerror("Incorrecto", f"La respuesta correcta era: {pregunta_info['respuesta_correcta']}")
+    
+    ventana_pregunta.destroy()
+    pregunta_actual_index += 1
+    mostrar_pregunta()
+
+def mostrar_resultados():
+    """Muestra la ventana de resultados finales."""
+    ventana_resultados = tk.Toplevel(root)
+    ventana_resultados.title("Resultados de la Trivia")
+    ventana_resultados.geometry("500x350")
+    ventana_resultados.configure(bg="#F5F5DC")
+
+    mensaje = ""
+    if puntuacion == len(PREGUNTAS):
+        mensaje = "¡Felicidades! Eres un genio del conocimiento. 🧠✨"
+    elif puntuacion >= len(PREGUNTAS) / 2:
+        mensaje = "¡Buen trabajo! Tienes un gran conocimiento general. 👍"
+    else:
+        mensaje = "Puedes seguir practicando para mejorar tu puntuación. ¡No te rindas! 💪"
+    
+    label_titulo = tk.Label(ventana_resultados, text="🎉 Resultados Finales 🎉",
+                            font=("Helvetica", 22, "bold"), bg="#F5F5DC", fg="#8B4513")
+    label_titulo.pack(pady=20)
+    
+    label_puntaje = tk.Label(ventana_resultados, text=f"Tu puntuación es: {puntuacion}/{len(PREGUNTAS)}",
+                             font=("Arial", 18), bg="#F5F5DC", fg="#4682B4")
+    label_puntaje.pack(pady=10)
+    
+    label_mensaje = tk.Label(ventana_resultados, text=mensaje,
+                             font=("Arial", 16, "italic"), bg="#F5F5DC", wraplength=400, justify="center")
+    label_mensaje.pack(pady=10)
+
+    btn_regresar = tk.Button(ventana_resultados, text="🏠 Volver al Inicio", command=lambda: [ventana_resultados.destroy(), mostrar_bienvenida()],
+                             font=("Arial", 14), bg="#228B22", fg="white", padx=10, pady=5)
+    btn_regresar.pack(pady=20)
+
+def mostrar_creditos():
+    """Muestra la ventana de créditos del creador."""
+    messagebox.showinfo("Créditos", "Programa creado por: Tu Nombre\nVersión: 1.0\nFecha: 2025")
+
+def mostrar_instrucciones():
+    """Muestra las instrucciones del juego."""
+    messagebox.showinfo("Instrucciones",
+                        "1. Inicia sesión con tu usuario y contraseña.\n"
+                        "2. Haz clic en 'Iniciar Juego' para comenzar la trivia.\n"
+                        "3. Responde cada pregunta seleccionando una de las opciones.\n"
+                        "4. Tu puntuación se actualizará con cada respuesta correcta.\n"
+                        "5. Al finalizar, verás tu puntaje y un mensaje personalizado.\n"
+                        "¡Mucha suerte!")
+
+# --- Ventana de Login (Inicio del programa) ---
+
+root = tk.Tk()
+root.title("Trivia Interactiva - Login")
+root.geometry("400x300")
+root.configure(bg="#D3D3D3")
+
+ventana_login = tk.Frame(root, bg="#D3D3D3")
+ventana_login.pack(expand=True)
+
+# Título del login
+titulo_login = tk.Label(ventana_login, text="Inicia Sesión", font=("Arial", 20, "bold"), bg="#D3D3D3", fg="#333")
+titulo_login.pack(pady=10)
+
+# Frame para los campos de entrada
+frame_campos = tk.Frame(ventana_login, bg="#D3D3D3")
+frame_campos.pack(pady=10)
+
+label_usuario = tk.Label(frame_campos, text="Usuario:", font=("Arial", 14), bg="#D3D3D3", fg="#333")
+label_usuario.grid(row=0, column=0, padx=5, pady=5, sticky="e")
+entrada_usuario = tk.Entry(frame_campos, font=("Arial", 14))
+entrada_usuario.grid(row=0, column=1, padx=5, pady=5)
+
+label_contraseña = tk.Label(frame_campos, text="Contraseña:", font=("Arial", 14), bg="#D3D3D3", fg="#333")
+label_contraseña.grid(row=1, column=0, padx=5, pady=5, sticky="e")
+entrada_contraseña = tk.Entry(frame_campos, show="*", font=("Arial", 14))
+entrada_contraseña.grid(row=1, column=1, padx=5, pady=5)
+
+# Botón de login
+btn_login = tk.Button(ventana_login, text="Entrar", command=login_usuario,
+                      font=("Arial", 14, "bold"), bg="#4682B4", fg="white", padx=10, pady=5)
+btn_login.pack(pady=20)
+
+root.mainloop()
